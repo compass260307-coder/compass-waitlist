@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compass — 偏差値じゃない、価値観で選ぶ大学探し</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=Space+Mono:wght@400;700&family=Zen+Kaku+Gothic+New:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #080808;
+    --surface: #111111;
+    --border: rgba(255,255,255,0.07);
+    --text: #e8e4dc;
+    --muted: rgba(232,228,220,0.5);
+    --accent: #c8a96e;
+    --accent-dim: rgba(200,169,110,0.12);
+    --green: #6eb89e;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Cursor */
+  .cursor {
+    position: fixed; width: 7px; height: 7px;
+    background: var(--accent); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%);
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    position: fixed; width: 28px; height: 28px;
+    border: 1px solid rgba(200,169,110,0.35); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: all 0.16s ease;
+  }
+  .cursor-ring.hover { transform: translate(-50%,-50%) scale(1.8); border-color: rgba(200,169,110,0.7); }
+
+  /* Noise */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: 0.35;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 28px 52px;
+    display: flex; justify-content: space-between; align-items: center;
+    transition: all 0.4s;
+  }
+  nav.scrolled {
+    background: rgba(8,8,8,0.88);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 52px;
+  }
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 17px; letter-spacing: 0.18em;
+    color: var(--accent); text-decoration: none;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-svg {
+    width: 20px; height: 20px;
+    animation: spin 10s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .nav-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px; letter-spacing: 0.2em;
+    color: var(--muted); text-transform: uppercase;
+    border: 1px solid var(--border); padding: 5px 12px;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: grid; place-items: center;
+    padding: 120px 52px 80px;
+    position: relative; overflow: hidden;
+  }
+  .hero-glow {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 55% 45% at 65% 35%, rgba(200,169,110,0.055) 0%, transparent 65%),
+      radial-gradient(ellipse 35% 50% at 15% 75%, rgba(110,184,158,0.025) 0%, transparent 60%);
+  }
+  .hero-grid {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(to right, var(--border) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 0%, transparent 70%);
+    opacity: 0.4;
+  }
+
+  .hero-inner {
+    max-width: 780px; text-align: center;
+    position: relative; z-index: 1;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px; letter-spacing: 0.35em;
+    color: var(--accent); text-transform: uppercase;
+    margin-bottom: 36px;
+    opacity: 0; animation: fadeUp 0.7s 0.2s forwards;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+  }
+  .hero-eyebrow::before, .hero-eyebrow::after {
+    content: ''; width: 40px; height: 1px; background: var(--accent); opacity: 0.5;
+  }
+
+  .hero-title {
+    font-family: 'Noto Serif JP', serif; font-weight: 300;
+    font-size: clamp(38px, 5.5vw, 74px);
+    line-height: 1.3; margin-bottom: 36px;
+    opacity: 0; animation: fadeUp 0.9s 0.4s forwards;
+  }
+  .hero-title .accent-line { color: var(--accent); display: block; font-weight: 400; }
+
+  .hero-sub {
+    font-size: clamp(14px, 1.6vw, 16px); line-height: 2;
+    color: var(--muted); max-width: 480px; margin: 0 auto 52px;
+    opacity: 0; animation: fadeUp 1s 0.6s forwards;
+  }
+
+  .hero-cta-group {
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    opacity: 0; animation: fadeUp 1s 0.8s forwards;
+  }
+  .cta-primary {
+    display: inline-flex; align-items: center; gap: 14px;
+    background: var(--accent); color: #080808;
+    text-decoration: none; padding: 16px 36px;
+    font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.2em;
+    transition: all 0.25s; position: relative; overflow: hidden;
+  }
+  .cta-primary::before {
+    content: ''; position: absolute; inset: 0;
+    background: rgba(255,255,255,0.2);
+    transform: translateX(-100%); transition: transform 0.3s;
+  }
+  .cta-primary:hover::before { transform: translateX(0); }
+  .cta-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(200,169,110,0.2); }
+  .cta-note { font-size: 11px; color: var(--muted); letter-spacing: 0.05em; }
+
+  .scroll-indicator {
+    position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    opacity: 0; animation: fadeIn 1s 1.4s forwards;
+  }
+  .scroll-line {
+    width: 1px; height: 52px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    animation: lineAnim 2s ease-in-out infinite;
+  }
+  @keyframes lineAnim {
+    0%,100% { opacity: 0.3; transform: scaleY(0.6); transform-origin: top; }
+    50% { opacity: 1; transform: scaleY(1); }
+  }
+  .scroll-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px; letter-spacing: 0.3em; color: var(--muted); text-transform: uppercase;
+  }
+
+  /* STORY */
+  .story { padding: 140px 52px; }
+
+  .chapter {
+    max-width: 1080px; margin: 0 auto 120px;
+    display: grid; grid-template-columns: 180px 1fr;
+    gap: 60px; align-items: start;
+    opacity: 0; transform: translateY(28px);
+    transition: opacity 0.85s ease, transform 0.85s ease;
+  }
+  .chapter.visible { opacity: 1; transform: translateY(0); }
+  .chapter:last-child { margin-bottom: 0; }
+
+  .chapter-meta { padding-top: 6px; position: sticky; top: 40vh; }
+  .chapter-num {
+    font-family: 'Space Mono', monospace; font-size: 56px; font-weight: 700;
+    color: rgba(255,255,255,0.04); line-height: 1; display: block; margin-bottom: 12px;
+  }
+  .chapter-tag {
+    font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 0.3em;
+    color: var(--accent); text-transform: uppercase;
+  }
+
+  .chapter-heading {
+    font-family: 'Noto Serif JP', serif; font-weight: 400;
+    font-size: clamp(22px, 2.8vw, 34px); line-height: 1.55; margin-bottom: 24px;
+  }
+  .chapter-text { font-size: 15px; line-height: 2.05; color: var(--muted); }
+  .chapter-text strong { color: var(--text); font-weight: 400; }
+  .chapter-text + .chapter-text { margin-top: 16px; }
+
+  .chapter-quote {
+    margin: 28px 0; padding: 20px 28px;
+    border-left: 2px solid var(--accent); background: var(--accent-dim);
+    font-family: 'Noto Serif JP', serif; font-size: 16px; line-height: 1.8;
+    color: var(--text); font-weight: 300;
+  }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--border) 20%, var(--border) 80%, transparent);
+    margin: 0 52px;
+  }
+
+  /* HOW */
+  .how { padding: 120px 52px; }
+  .section-header { text-align: center; margin-bottom: 72px; }
+  .section-tag {
+    font-family: 'Space Mono', monospace; font-size: 9px; letter-spacing: 0.35em;
+    color: var(--accent); text-transform: uppercase; margin-bottom: 14px;
+  }
+  .section-title {
+    font-family: 'Noto Serif JP', serif; font-weight: 300;
+    font-size: clamp(26px, 3.5vw, 44px);
+  }
+
+  .steps {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--border); max-width: 1000px; margin: 0 auto;
+  }
+  .step {
+    padding: 48px 36px; border-right: 1px solid var(--border);
+    position: relative; overflow: hidden;
+    opacity: 0; transform: translateY(16px);
+    transition: opacity 0.7s ease, transform 0.7s ease, background 0.3s;
+  }
+  .step:last-child { border-right: none; }
+  .step.visible { opacity: 1; transform: translateY(0); }
+  .step:nth-child(2) { transition-delay: 0.1s; }
+  .step:nth-child(3) { transition-delay: 0.2s; }
+  .step:nth-child(4) { transition-delay: 0.3s; }
+  .step:hover { background: var(--surface); }
+  .step-line {
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(to right, var(--accent), var(--green));
+    transform: scaleX(0); transform-origin: left; transition: transform 0.4s;
+  }
+  .step:hover .step-line { transform: scaleX(1); }
+  .step-num {
+    font-family: 'Space Mono', monospace; font-size: 10px;
+    letter-spacing: 0.25em; color: var(--accent); margin-bottom: 20px;
+  }
+  .step-icon { font-size: 28px; margin-bottom: 16px; }
+  .step-title { font-family: 'Noto Serif JP', serif; font-size: 18px; margin-bottom: 12px; font-weight: 400; }
+  .step-desc { font-size: 13px; line-height: 1.9; color: var(--muted); }
+
+  /* WAITLIST */
+  .waitlist { padding: 160px 52px; position: relative; overflow: hidden; }
+  .waitlist::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 55% at 50% 50%, rgba(200,169,110,0.045) 0%, transparent 65%);
+    pointer-events: none;
+  }
+
+  .waitlist-inner {
+    max-width: 560px; margin: 0 auto; text-align: center; position: relative; z-index: 1;
+  }
+
+  .counter-row {
+    display: flex; justify-content: center; align-items: baseline; gap: 8px; margin-bottom: 16px;
+  }
+  .counter-num {
+    font-family: 'Space Mono', monospace; font-size: 36px; font-weight: 700;
+    color: var(--accent); line-height: 1;
+  }
+  .counter-label {
+    font-family: 'Space Mono', monospace; font-size: 9px;
+    letter-spacing: 0.25em; color: var(--muted); text-transform: uppercase;
+  }
+
+  .waitlist-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid rgba(200,169,110,0.25); padding: 7px 18px; margin-bottom: 32px;
+    font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.2em; color: var(--accent);
+  }
+  .waitlist-badge::before {
+    content: ''; width: 6px; height: 6px; background: var(--accent); border-radius: 50%;
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; } 50% { opacity: 0.3; }
+  }
+
+  .waitlist-title {
+    font-family: 'Noto Serif JP', serif; font-weight: 300;
+    font-size: clamp(28px, 4vw, 48px); line-height: 1.45; margin-bottom: 20px;
+  }
+  .waitlist-sub { font-size: 14px; color: var(--muted); line-height: 1.95; margin-bottom: 48px; }
+
+  .input-wrap {
+    display: flex; border: 1px solid var(--border);
+    background: var(--surface); overflow: hidden; transition: border-color 0.3s;
+    margin-bottom: 10px;
+  }
+  .input-wrap:focus-within { border-color: rgba(200,169,110,0.4); }
+  .email-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    padding: 17px 22px; font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 14px; color: var(--text); font-weight: 300;
+  }
+  .email-input::placeholder { color: rgba(232,228,220,0.22); }
+  .submit-btn {
+    background: var(--accent); border: none; padding: 17px 28px;
+    font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 0.18em;
+    color: #080808; cursor: none; white-space: nowrap;
+    transition: background 0.2s; position: relative; overflow: hidden;
+  }
+  .submit-btn::after {
+    content: ''; position: absolute; inset: 0;
+    background: rgba(255,255,255,0.18);
+    transform: translateX(-100%); transition: transform 0.3s;
+  }
+  .submit-btn:hover::after { transform: translateX(0); }
+
+  .success-state {
+    display: none; padding: 28px 32px;
+    border: 1px solid rgba(110,184,158,0.3);
+    background: rgba(110,184,158,0.06); margin-bottom: 10px;
+  }
+  .success-icon { font-size: 28px; margin-bottom: 10px; }
+  .success-title { font-family: 'Noto Serif JP', serif; font-size: 18px; margin-bottom: 8px; }
+  .success-sub { font-size: 12px; color: var(--muted); letter-spacing: 0.05em; }
+  .form-note { font-size: 11px; color: var(--muted); letter-spacing: 0.05em; }
+
+  /* FOUNDER STORY */
+  .founder {
+    padding: 120px 52px;
+    position: relative;
+  }
+  .founder-inner {
+    max-width: 800px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 2px 1fr;
+    gap: 64px; align-items: center;
+    opacity: 0; transform: translateY(24px);
+    transition: opacity 0.85s ease, transform 0.85s ease;
+  }
+  .founder-inner.visible { opacity: 1; transform: translateY(0); }
+
+  .founder-left { text-align: right; }
+  .founder-tag {
+    font-family: 'Space Mono', monospace; font-size: 9px;
+    letter-spacing: 0.3em; color: var(--accent); text-transform: uppercase;
+    margin-bottom: 20px; display: block;
+  }
+  .founder-heading {
+    font-family: 'Noto Serif JP', serif; font-weight: 300;
+    font-size: clamp(20px, 2.4vw, 28px); line-height: 1.6;
+    margin-bottom: 20px;
+  }
+  .founder-name {
+    font-family: 'Space Mono', monospace; font-size: 11px;
+    letter-spacing: 0.2em; color: var(--muted);
+  }
+
+  .founder-divider {
+    width: 1px; background: linear-gradient(to bottom, transparent, var(--accent) 30%, var(--accent) 70%, transparent);
+    align-self: stretch; min-height: 200px;
+  }
+
+  .founder-right {}
+  .founder-quote {
+    font-family: 'Noto Serif JP', serif; font-weight: 300;
+    font-size: clamp(15px, 1.8vw, 18px); line-height: 1.85;
+    color: var(--text); margin-bottom: 20px;
+    position: relative; padding-left: 0;
+  }
+  .founder-quote::before {
+    content: '\201C';
+    font-size: 60px; line-height: 0; vertical-align: -0.35em;
+    color: var(--accent); opacity: 0.4;
+    font-family: Georgia, serif; margin-right: 6px;
+  }
+  .founder-sub {
+    font-size: 13px; line-height: 1.9; color: var(--muted);
+  }
+  .founder-sub strong { color: var(--text); font-weight: 400; }
+
+  @media (max-width: 768px) {
+    .founder { padding-left: 24px; padding-right: 24px; }
+    .founder-inner { grid-template-columns: 1fr; gap: 32px; }
+    .founder-left { text-align: left; }
+    .founder-divider { width: 40px; height: 1px; min-height: auto; background: linear-gradient(to right, transparent, var(--accent) 50%); }
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border); padding: 36px 52px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 0.1em;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  @media (max-width: 768px) {
+    nav, nav.scrolled { padding: 18px 24px; }
+    .hero, .story, .how, .waitlist { padding-left: 24px; padding-right: 24px; }
+    .divider { margin: 0 24px; }
+    footer { padding: 28px 24px; flex-direction: column; gap: 10px; text-align: center; }
+    .chapter { grid-template-columns: 1fr; gap: 24px; }
+    .chapter-meta { position: static; }
+    .chapter-num { font-size: 36px; }
+    .steps { grid-template-columns: 1fr; }
+    .step { border-right: none; border-bottom: 1px solid var(--border); }
+    .step:last-child { border-bottom: none; }
+    .input-wrap { flex-direction: column; }
+    .submit-btn { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<nav id="nav">
+  <a href="#" class="logo">
+    <svg class="logo-svg" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="10" cy="10" r="9" stroke="#c8a96e" stroke-width="1"/>
+      <path d="M10 2.5 L11.8 9.2 L10 10.8 L8.2 9.2 Z" fill="#c8a96e"/>
+      <path d="M10 17.5 L8.2 10.8 L10 9.2 L11.8 10.8 Z" fill="rgba(200,169,110,0.3)"/>
+    </svg>
+    COMPASS
+  </a>
+  <div class="nav-badge">Beta 2025</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-inner">
+    <div class="hero-eyebrow">This is our story</div>
+    <h1 class="hero-title">
+      大学選び、<br>
+      <span class="accent-line">偏差値だけで決めてない？</span>
+    </h1>
+    <p class="hero-sub">
+      旧帝大を卒業した。でも、ずっと居心地が悪かった。<br>
+      偏差値ではなく、価値観で選んでいたら——<br>
+      そんな後悔から、Compassは生まれました。
+    </p>
+    <div class="hero-cta-group">
+      <a href="#waitlist" class="cta-primary">
+        <span>先行登録する</span>
+        <span>→</span>
+      </a>
+      <span class="cta-note">無料 · スパムなし · いつでも退会可</span>
+    </div>
+  </div>
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+    <span class="scroll-label">Scroll</span>
+  </div>
+</section>
+
+<!-- STORY -->
+<section class="story">
+
+  <div class="chapter" data-observe>
+    <div class="chapter-meta">
+      <span class="chapter-num">01</span>
+      <span class="chapter-tag">あの感覚</span>
+    </div>
+    <div>
+      <h2 class="chapter-heading">「とりあえず偏差値で<br>選んだ」って、なんか違う。</h2>
+      <p class="chapter-text">
+        進路を考えるとき、たいていこうなる。<br>
+        模試の結果を見て、行けそうな大学を探す。知名度で絞る。家族に相談する。<br><br>
+        それの何が悪いの？って思うかもしれない。<br>
+        でも心のどこかで、<strong>「これで本当にいいのかな」</strong>って感じてない？
+      </p>
+      <div class="chapter-quote">
+        「なんで大学行くの？って聞かれたら、<br>うまく答えられなかった。」
+      </div>
+      <p class="chapter-text">多くの高校生が、同じ気持ちを抱えている。</p>
+    </div>
+  </div>
+
+  <div class="chapter" data-observe>
+    <div class="chapter-meta">
+      <span class="chapter-num">02</span>
+      <span class="chapter-tag">本当のこと</span>
+    </div>
+    <div>
+      <h2 class="chapter-heading">偏差値は「入れるか」を教えてくれるけど、<br>「合うか」は教えてくれない。</h2>
+      <p class="chapter-text">
+        大学ってすごく違う。少人数で議論が好きな学風の大学、とにかく自由でサークルが活発な大学、研究に本気で打ち込める環境の大学。<br><br>
+        でも偏差値ランキングを見ても、<strong>そういうことは全然わからない。</strong>
+      </p>
+      <p class="chapter-text">
+        あなたが4年間過ごす場所だから、「入れたか」じゃなくて<strong>「合ってるか」</strong>で選んでほしい。
+      </p>
+    </div>
+  </div>
+
+  <div class="chapter" data-observe>
+    <div class="chapter-meta">
+      <span class="chapter-num">03</span>
+      <span class="chapter-tag">Compassとは</span>
+    </div>
+    <div>
+      <h2 class="chapter-heading">いくつかの問いに答えるだけで、<br>「自分に合う大学」が見えてくる。</h2>
+      <p class="chapter-text">
+        Compassが聞くのはテストじゃない。<br>
+        「休日、ひとりと友達どっちが好き？」「熱中してること、いまある？」「都会と地方、どっちに惹かれる？」<br><br>
+        そういう問いへの答えから、<strong>あなたの価値観マップ</strong>が作られる。そしてその価値観に合う大学が、ずらっと並ぶ。
+      </p>
+      <div class="chapter-quote">
+        「知らなかった大学なのに、<br>なんかここが一番しっくりきた。」
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<div class="divider"></div>
+
+<!-- HOW IT WORKS -->
+<section class="how">
+  <div class="section-header">
+    <p class="section-tag">How it works</p>
+    <h2 class="section-title">3分で、新しい選択肢に出会える。</h2>
+  </div>
+  <div class="steps">
+    <div class="step" data-observe>
+      <div class="step-line"></div>
+      <div class="step-num">STEP 01</div>
+      <div class="step-icon">🧭</div>
+      <h3 class="step-title">問いに答える</h3>
+      <p class="step-desc">テストじゃないから、正解も不正解もない。直感で答えてOK。どんな問いも、あなたのことを理解するためのもの。</p>
+    </div>
+    <div class="step" data-observe>
+      <div class="step-line"></div>
+      <div class="step-num">STEP 02</div>
+      <div class="step-icon">🗺️</div>
+      <h3 class="step-title">価値観マップを受け取る</h3>
+      <p class="step-desc">「自由を大切にして、挑戦志向が高い」みたいに、あなたの価値観が可視化される。自分でも気づいていなかった一面が見えるかも。</p>
+    </div>
+    <div class="step" data-observe>
+      <div class="step-line"></div>
+      <div class="step-num">STEP 03</div>
+      <div class="step-icon">✨</div>
+      <h3 class="step-title">大学を「発見」する</h3>
+      <p class="step-desc">あなたの価値観との一致度が高い大学が並ぶ。名前すら知らなかった大学が、一番上に来ることもある。</p>
+    </div>
+    <div class="step" data-observe>
+      <div class="step-line"></div>
+      <div class="step-num">STEP 04</div>
+      <div class="step-icon">💬</div>
+      <h3 class="step-title">在学生と話してみる</h3>
+      <p class="step-desc">気になった大学の在学生に、直接話を聞ける。パンフレットには載っていないリアルな声が、最後の一押しになる。</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FOUNDER STORY -->
+<section class="founder">
+  <div class="founder-inner" data-observe>
+    <div class="founder-left">
+      <span class="founder-tag">Why we built this</span>
+      <h2 class="founder-heading">九州大学に進んだ。<br>でも、4年間<br>居心地が悪かった。</h2>
+      <span class="founder-name">— Compass 開発者</span>
+    </div>
+    <div class="founder-divider"></div>
+    <div class="founder-right">
+      <p class="founder-quote">九州大学に合格して、周りからは「すごいね」と言われた。でも入学してすぐ、何かがずれていると感じ始めた。</p>
+      <p class="founder-sub">
+        競争や序列を好む空気、「どこに就職するか」が会話の中心になる雰囲気——それ自体は悪くない。<strong>でも、僕には合わなかった。</strong><br><br>
+        卒業してようやくわかった。問題は大学のレベルじゃなく、価値観が合っていなかったのだと。もし高校生のときに、そういう視点で大学を探せていたら——その後悔が、Compassを作るきっかけになった。
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- WAITLIST -->
+<section class="waitlist" id="waitlist">
+  <div class="waitlist-inner">
+    <div class="counter-row">
+      <span class="counter-num" id="counter">—</span>
+      <span class="counter-label">people waiting</span>
+    </div>
+    <div class="waitlist-badge">NOW ACCEPTING</div>
+    <h2 class="waitlist-title">
+      最初に使う高校生に、<br>なってほしい。
+    </h2>
+    <p class="waitlist-sub">
+      Compassはまだベータ版です。先行登録しておくと、公開日に真っ先に使えます。<br>
+      あと、フィードバックをもとに一緒に育てていきたいと思ってる。
+    </p>
+
+    <div id="formArea">
+      <div class="input-wrap">
+        <input type="email" id="emailInput" class="email-input" placeholder="メールアドレスを入力" autocomplete="email"/>
+        <button class="submit-btn" onclick="handleSubmit()">先行登録する</button>
+      </div>
+    </div>
+
+    <div class="success-state" id="successState">
+      <div class="success-icon">🧭</div>
+      <div class="success-title">登録完了！</div>
+      <div class="success-sub">公開したらすぐお知らせします。楽しみにしていてください。</div>
+    </div>
+
+    <p class="form-note">無料・スパムなし・いつでも退会できます</p>
+  </div>
+</section>
+
+<footer>
+  <span style="font-family:'Space Mono',monospace;font-size:14px;color:var(--accent);">COMPASS</span>
+  <span>偏差値じゃない、価値観で選ぶ大学探し</span>
+  <span>© 2025 Compass</span>
+</footer>
+
+<script>
+  // Cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+  });
+  (function animRing() {
+    rx += (mx - rx) * 0.13; ry += (my - ry) * 0.13;
+    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+    requestAnimationFrame(animRing);
+  })();
+  document.querySelectorAll('a, button, .step').forEach(el => {
+    el.addEventListener('mouseenter', () => ring.classList.add('hover'));
+    el.addEventListener('mouseleave', () => ring.classList.remove('hover'));
+  });
+
+  // Nav
+  window.addEventListener('scroll', () => {
+    document.getElementById('nav').classList.toggle('scrolled', scrollY > 50);
+  });
+
+  // Scroll reveal
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.2 });
+  document.querySelectorAll('[data-observe]').forEach(el => io.observe(el));
+
+  // Counter
+  function countUp(target, duration = 1800) {
+    const el = document.getElementById('counter');
+    let v = 0; const step = target / (duration / 16);
+    const t = setInterval(() => {
+      v += step;
+      if (v >= target) { el.textContent = target.toLocaleString(); clearInterval(t); }
+      else el.textContent = Math.floor(v).toLocaleString();
+    }, 16);
+  }
+  const cObs = new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) { countUp(247); cObs.disconnect(); }
+  }, { threshold: 0.4 });
+  cObs.observe(document.querySelector('.waitlist'));
+
+  // Submit
+  function handleSubmit() {
+    const val = document.getElementById('emailInput').value.trim();
+    const wrap = document.querySelector('.input-wrap');
+    if (!val || !val.includes('@')) {
+      wrap.style.borderColor = 'rgba(212,100,74,0.5)';
+      setTimeout(() => wrap.style.borderColor = '', 1500);
+      return;
+    }
+    document.getElementById('formArea').style.display = 'none';
+    document.getElementById('successState').style.display = 'block';
+    countUp(248);
+  }
+  document.getElementById('emailInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleSubmit();
+  });
+</script>
+</body>
+</html>
